@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.4",
+  "project": {
+    "name": "示例：模块化机器人",
+    "aspect_ratio": "16:9"
+  },
+  "production": {
+    "resolution": "2K",
+    "duration": 6,
+    "language": "zh-CN"
+  },
+  "api": {
+    "provider": "MiniMax",
+    "model": "MiniMax-H3",
+    "base_url": "https://api.minimaxi.com",
+    "prompt_optimizer": true,
+    "aigc_watermark": false
+  },
+  "approval": {
+    "status": "pending",
+    "approved_shots": []
+  },
+  "asset_requests": [],
+  "segments": [
+    {
+      "segment_id": "S001",
+      "transcript_text": "机器人换个外壳，算不算技术创新？",
+      "route": "A_ROLL",
+      "template_id": "NONE",
+      "reason": "开头质疑需要由口播者建立观点和信任。",
+      "shot_id": null
+    },
+    {
+      "segment_id": "S002",
+      "transcript_text": "外壳发生变化，重心和关节活动范围都需要跟着一起调整。",
+      "route": "HYPERFRAMES",
+      "template_id": "T05",
+      "reason": "这是明确的因果关系，应使用可读图解而非生成式画面。",
+      "shot_id": null
+    },
+    {
+      "segment_id": "S003",
+      "transcript_text": "Q1就好像是一套搭好骨架的积木。",
+      "route": "MINIMAX_H3",
+      "template_id": "T09",
+      "reason": "抽象比喻适合生成具有层次和视差的运动底片，再由模板叠加准确文字。",
+      "shot_id": "B001"
+    }
+  ],
+  "shots": [
+    {
+      "shot_id": "B001",
+      "title": "模块化骨架积木隐喻",
+      "mode": "text_to_video",
+      "prompt": "One continuous cinematic editorial shot of a clean modular humanoid robot skeleton assembled from precisely engineered interlocking components on a dark studio table. Individual shell modules hover close to the frame and smoothly align toward the core without showing any brand or readable text. Strong foreground, midground and background separation, restrained blue-gray palette, tactile metal and matte polymer materials. Camera performs a slow eased dolly-in with a subtle rightward arc and gentle perspective expansion, smooth acceleration and deceleration, no linear robotic motion. Keep the left upper quadrant calm and uncluttered for later Chinese typography. Soft directional light, realistic contact shadows, premium technical documentary mood. End with the complete structural core centered and stable. No subtitles, letters, numbers, UI, logos, watermark, montage, jump cuts, deformed parts, extra objects or abrupt camera shake.",
+      "duration": 6,
+      "resolution": "2K",
+      "prompt_optimizer": true,
+      "aigc_watermark": false,
+      "aigc_disclosure_required": true,
+      "approval": "pending",
+      "complexity_plan": {
+        "phase_count": 4,
+        "semantic_element_count": 6,
+        "active_motion_layers": 4,
+        "depth_planes": 4,
+        "entrance_families": ["occlusion_reveal", "depth_arrival", "particle_assembly"],
+        "camera_beats": 2,
+        "material_layers": ["dark_archive", "modular_product", "foreground_component"],
+        "state_change": "separate shell modules align and dock into the structural core",
+        "transition_anchor": "foreground shell component",
+        "simultaneous_support_groups": 2,
+        "max_simultaneous_motion_layers_during_text": 2,
+        "reading_hold_seconds": 1.5,
+        "visual_noise_level": "low"
+      },
+      "output_name": "B001_模块化骨架积木隐喻.mp4"
+    }
+  ]
+}

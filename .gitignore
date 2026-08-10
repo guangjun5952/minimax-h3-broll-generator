@@ -1,0 +1,15 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+generated-broll/
+generation-manifest.json
+broll-plan.json
+broll-review.md
+*.mp4
+*.mov
+*.wav
+*.mp3
+

@@ -1,0 +1,186 @@
+# MiniMax H3 B-roll Generator Skill
+
+一套面向知识类口播视频的 Codex Skill：自动拆解逐字稿、判断哪些段落需要 B-roll、匹配 21 种视频包装模板、识别缺失素材、生成可审片的 MiniMax-H3 提示词，并在用户明确批准后调用 API 批量生成视频。
+
+这一版采用 **v3 Balanced Clarity**：保留简洁版的文字可读性与留白，同时保留丰富版的连续运镜、空间视差、材质层次和状态变化。
+
+> MiniMax-H3 的生成式中文排版仍然可能出现错字。Skill 会限制文字负载并要求审片，但品牌名、法律文字、引用、证据、复杂图表和必须逐字准确的内容，仍建议用 Hyperframes、AE 或其他确定性工具合成。
+
+![逐帧分析模板](assets/gallery/01-frame-analysis.png)
+
+## 能做什么
+
+- 按语义拆解中文口播稿，而不是机械按标点切句。
+- 在 `A-roll`、真实证据、已有素材、Hyperframes、H3 文字包装和 H3 纯画面之间自动路由。
+- 从 T01–T21 中选择最合适的模板。
+- 主动识别需要的 Logo、产品素材、UI 录屏、论文、截图、人物、地图和技术数据。
+- 对每个 H3 镜头生成包含排版、文字白名单、材质、景深、运镜曲线、时间阶段和转场锚点的提示词。
+- 生成 `broll-plan.json` 与 `broll-review.md`，先审片，再付费生成。
+- 支持文生视频、首帧图生视频，以及参考视频/音频的多模态生视频。
+- 支持 MiniMax 官方接口及兼容 `/v2/video_generation` 的代理服务，例如秘塔 AI。
+- 串行提交任务、轮询状态、下载成片并保留 `generation-manifest.json`。
+
+## v3 为什么更稳定
+
+- 每镜只表达一个核心语义。
+- 3–4 个连续阶段，累计 4–7 个有效元素，但同屏最多两组辅助信息。
+- 文字优先一组、最多两组；建议不超过 12 个汉字，硬限制 18 个可见字符。
+- 文字出现与阅读时最多保留两层低速运动。
+- 文字正对镜头、高对比稳定至少 1.5 秒。
+- 最多一个主运镜和一次回稳，只使用一种强调色。
+- 超出可靠文字负载时自动拆镜、改为无字 H3 底片，或转到确定性工具。
+
+## 画面示例
+
+| 低多边形对话 | 数字/模板数量 | 文字材质 |
+|---|---|---|
+| ![](assets/gallery/02-low-poly-dialogue.png) | ![](assets/gallery/03-template-count.png) | ![](assets/gallery/04-text-fidelity.png) |
+
+| 问题卡片 | 三维视差舞台 | 逐帧分析 |
+|---|---|---|
+| ![](assets/gallery/05-problem-cards.png) | ![](assets/gallery/06-parallax-stage.png) | ![](assets/gallery/01-frame-analysis.png) |
+
+## 21 种模板
+
+| 编号 | 模板 | 适合表达 |
+|---|---|---|
+| T01 | Kinetic Statement | 结论、反转、金句 |
+| T02 | Concept Hero | 核心概念与单一隐喻 |
+| T03 | Number Impact | 已核实数字、比例、排名 |
+| T04 | Evidence Excerpt | 论文、文章、报告重点 |
+| T05 | Relation Flow | 2–3 步流程、因果、关系 |
+| T06 | Character Feedback | 用户、角色、反馈、案例 |
+| T07 | Chapter Sequence | 章节、阶段、步骤概览 |
+| T08 | Overlay to Fullscreen | 口播叠加转全屏接管 |
+| T09 | 3D Parallax Stage | 空间层次、核心观点、主体英雄镜头 |
+| T10 | Keyword Strips | 口播上的重点词纸条 |
+| T11 | Audience Overlap Spotlight | 多条件交集、用户筛选 |
+| T12 | White Diorama System | 组织、系统、工作流程 |
+| T13 | Low-poly Dialogue | 对话、谈判、观点交锋 |
+| T14 | Split System Comparison | 新旧、开放封闭、双边关系 |
+| T15 | Evidence Desk Parallax | 多份证据、来源链路 |
+| T16 | Biography Archive to Blueprint | 人物档案到系统遗产 |
+| T17 | 3D Product Assembly | 模块、零件、产品组装 |
+| T18 | Geospatial Intelligence Map | 地点、供应链、全球网络 |
+| T19 | Technology Evolution Timeline | 产品代际、技术演进 |
+| T20 | Branching Taxonomy Network | 能力树、分类、技术栈 |
+| T21 | Technical Mechanism Explainer | 信号、能量、协议、产品原理 |
+
+完整调用条件、构图、字体、动效和素材要求见 [docs/templates.md](docs/templates.md)。
+
+## 安装
+
+```bash
+git clone https://github.com/guangjun5952/minimax-h3-broll-generator.git
+cd minimax-h3-broll-generator
+./install.sh
+```
+
+默认安装到：
+
+```text
+~/.codex/skills/minimax-broll-generator
+```
+
+也可以指定目录：
+
+```bash
+./install.sh /path/to/skills/minimax-broll-generator
+```
+
+## API 配置
+
+API Key 只从环境变量读取，不能写进计划、提示词或源码。
+
+MiniMax 官方接口：
+
+```bash
+export MINIMAX_API_KEY="your-api-key"
+export MINIMAX_API_BASE="https://api.minimaxi.com"
+export MINIMAX_VIDEO_MODEL="MiniMax-H3"
+```
+
+秘塔 AI 兼容接口：
+
+```bash
+export MINIMAX_API_KEY="your-metaso-key"
+export MINIMAX_API_BASE="https://metaso.cn/api/minimax"
+export MINIMAX_VIDEO_MODEL="MiniMax-H3"
+```
+
+建议通过系统钥匙串、密码管理器或 CI Secret 注入环境变量，不要把 Key 提交到 Git。
+
+## 使用流程
+
+在 Codex 中调用：
+
+```text
+使用 $minimax-broll-generator 分析以下口播，匹配模板并生成审片单：
+<你的逐字稿>
+```
+
+Skill 会先输出计划和缺失素材，不会直接消费 API。用户明确批准镜头后才允许生成。
+
+手动校验计划：
+
+```bash
+python3 skill/scripts/plan_tool.py validate broll-plan.json
+python3 skill/scripts/plan_tool.py review broll-plan.json --output broll-review.md
+```
+
+查看实际请求但不联网、不付费：
+
+```bash
+python3 skill/scripts/minimax_h3.py broll-plan.json \
+  --output-dir generated-broll \
+  --dry-run
+```
+
+明确批准后生成：
+
+```bash
+python3 skill/scripts/plan_tool.py approve broll-plan.json \
+  --shots B001,B003 \
+  --confirmation CONFIRM_MINIMAX_H3_COST
+
+python3 skill/scripts/minimax_h3.py broll-plan.json \
+  --output-dir generated-broll \
+  --approved
+```
+
+## 安全门禁
+
+一次真实生成必须同时满足：
+
+1. 用户在当前对话明确批准具体镜头或全部镜头。
+2. 计划和镜头状态均为 `approved`。
+3. 命令显式包含 `--approved`。
+4. 所有关联的必需素材已经提供或明确豁免。
+
+## 项目结构
+
+```text
+.
+├── skill/                   # 可直接安装的 Codex Skill
+│   ├── SKILL.md
+│   ├── agents/
+│   ├── references/
+│   └── scripts/
+├── assets/gallery/          # 项目说明配图
+├── docs/templates.md        # T01–T21 完整模板目录
+├── scripts/validate.sh      # 本地/CI 校验
+├── .github/workflows/       # GitHub Actions
+├── install.sh
+└── LICENSE
+```
+
+## 验证
+
+```bash
+./scripts/validate.sh
+```
+
+## 许可证
+
+[MIT License](LICENSE)。示例图仅用于展示本项目生成与设计方法，请勿单独打包转售。
+
