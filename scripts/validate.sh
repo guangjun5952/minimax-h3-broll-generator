@@ -15,6 +15,8 @@ python3 "$repo_dir/skill/scripts/minimax_h3.py" \
   --output-dir /tmp/minimax-h3-broll-generator-dry-run \
   --dry-run >/dev/null
 
+python3 "$repo_dir/tests/test_prompt_profiles.py"
+
 python3 - "$repo_dir/skill/SKILL.md" <<'PY'
 import pathlib
 import sys
@@ -29,4 +31,3 @@ for required in ("name: minimax-broll-generator", "description:"):
         raise SystemExit(f"SKILL.md is missing {required}")
 print("Skill validation passed")
 PY
-

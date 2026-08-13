@@ -1,8 +1,11 @@
 # MiniMax H3 B-roll Generator Skill
 
+[![Release](https://img.shields.io/github/v/release/guangjun5952/minimax-h3-broll-generator)](https://github.com/guangjun5952/minimax-h3-broll-generator/releases)
+[![Validate](https://github.com/guangjun5952/minimax-h3-broll-generator/actions/workflows/validate.yml/badge.svg)](https://github.com/guangjun5952/minimax-h3-broll-generator/actions/workflows/validate.yml)
+
 一套面向知识类口播视频的 Codex Skill：自动拆解逐字稿、判断哪些段落需要 B-roll、匹配 21 种视频包装模板、识别缺失素材、生成可审片的 MiniMax-H3 提示词，并在用户明确批准后调用 API 批量生成视频。
 
-这一版采用 **v3 Balanced Clarity**：保留简洁版的文字可读性与留白，同时保留丰富版的连续运镜、空间视差、材质层次和状态变化。
+项目内置三种提示词版本。每次调用时，Skill 会先询问使用哪一版，再开始拆解口播和生成审片计划。
 
 > MiniMax-H3 的生成式中文排版仍然可能出现错字。Skill 会限制文字负载并要求审片，但品牌名、法律文字、引用、证据、复杂图表和必须逐字准确的内容，仍建议用 Hyperframes、AE 或其他确定性工具合成。
 
@@ -19,6 +22,24 @@
 - 支持文生视频、首帧图生视频，以及参考视频/音频的多模态生视频。
 - 支持 MiniMax 官方接口及兼容 `/v2/video_generation` 的代理服务，例如秘塔 AI。
 - 串行提交任务、轮询状态、下载成片并保留 `generation-manifest.json`。
+
+## 三种提示词版本
+
+| 版本 | 定位 | 文字预算 | 动效密度 | 推荐场景 |
+|---|---|---:|---:|---|
+| v1 简洁清晰 | 准确率优先 | 1 组、最多 12 字符 | 低 | 标题、结论、品牌周边、低返工需求 |
+| v2 丰富动效 | 表现力优先 | 最多 3 组、28 字符 | 高 | 空间展示、复杂流程、模型能力演示 |
+| v3 平衡清晰 | 综合推荐 | 最多 2 组、18 字符 | 中 | 大多数知识类口播包装 |
+
+三档都使用相同的 T01–T21 模板路由、素材真实性规则和付费审批门禁；区别只在提示词的阶段、元素、文字、运镜、景深和噪声预算。
+
+计划使用 schema `1.5`，并在顶层记录：
+
+```json
+"prompt_profile": "v3_balanced"
+```
+
+完整差异见 [prompt-versions.md](skill/references/prompt-versions.md)。
 
 ## v3 为什么更稳定
 
@@ -119,7 +140,7 @@ export MINIMAX_VIDEO_MODEL="MiniMax-H3"
 <你的逐字稿>
 ```
 
-Skill 会先输出计划和缺失素材，不会直接消费 API。用户明确批准镜头后才允许生成。
+Skill 会先询问：`v1 简洁清晰、v2 丰富动效，还是 v3 平衡清晰（推荐）？` 选择后才会输出计划和缺失素材，不会直接消费 API。用户明确批准镜头后才允许生成。
 
 手动校验计划：
 
@@ -183,4 +204,3 @@ python3 skill/scripts/minimax_h3.py broll-plan.json \
 ## 许可证
 
 [MIT License](LICENSE)。示例图仅用于展示本项目生成与设计方法，请勿单独打包转售。
-

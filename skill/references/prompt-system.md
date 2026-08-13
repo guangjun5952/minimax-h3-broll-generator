@@ -8,7 +8,7 @@
 
 Never write a cinematic-plate prompt for a segment classified as text packaging.
 
-Read [template-complexity-v3-balanced.md](template-complexity-v3-balanced.md) before composing the prompt. It preserves v2's temporal construction while enforcing v1-style clarity and restraint.
+Read [prompt-versions.md](prompt-versions.md), confirm the plan's `prompt_profile`, and load the matching complexity reference before composing prompts. Never combine budgets from different versions.
 
 ## Packaging prompt order
 
@@ -20,12 +20,12 @@ Write one compact Chinese paragraph in this order:
 4. **Typography appearance** — Chinese editorial serif/sans/condensed-number appearance; never promise a local font file.
 5. **Spacing/readability** — tracking, line height, contrast, front-facing reading hold.
 6. **Materials** — dark archive or editorial paper, real fibers, grain, grid, restrained accents.
-7. **Entrance choreography** — use two or three compatible entrance families across time, but only one text-reveal event.
-8. **Camera/depth** — one eased main move plus an optional settle; text stays on a stable front plane and no large motion occurs during the reading hold.
+7. **Entrance choreography** — follow the selected profile's entrance and text-reveal budget.
+8. **Camera/depth** — follow the selected profile's camera budget; text stays on a stable front plane and no large motion occurs during the reading hold.
 9. **End state** — stable and fully readable.
 10. **Avoid clause** — no invented words, misspellings, duplicated text, logos, watermarks, UI, flicker, jump cuts, clutter.
 
-Before the avoid clause, describe 3–4 normalized time phases, the active motion layers in each phase, the mid-shot state change, and the transition anchor. Explicitly state that other motion decelerates before the text appears and that no more than two low-speed layers remain during the reading hold.
+Before the avoid clause, describe the profile-specific number of normalized time phases, active motion layers, state change, and transition anchor. Explicitly state that other motion decelerates before the text appears and obey the profile's reading-motion limit.
 
 Exact-text clause pattern:
 
@@ -118,21 +118,19 @@ Append and adapt:
 
 `画面中不要出现任何可读文字、字幕、数字、Logo、水印、网页界面或品牌标识；不要多余肢体、畸形手指、重复主体、突变镜头、闪烁、跳帧、快速剪辑或无意义装饰。`
 
-## Packaging avoid clause
+## Packaging avoid clauses
 
-`文字出现前其他运动明显减速；文字稳定、正对镜头、高对比停留至少1.5秒，阅读期间最多保留两层低速运动。只允许出现白名单中的文字；不要错别字、乱码、重复文字、字符状纹理、自动补充英文、装饰小字、伪界面、粒子文字、霓虹堆叠、强光穿字、Logo或水印；不要持续旋转、闪烁、跳帧或堆满元素。`
+- v1: `标题正对镜头、高对比停留至少1.8秒，阅读期间仅保留一层低速背景运动。只允许白名单文字；不要字符状纹理、粒子文字、伪界面、霓虹、强光穿字、持续旋转、闪烁或跳帧。`
+- v2: `核心文字正对镜头、高对比停留至少1.2秒，阅读期间最多保留三层低速运动。只允许白名单文字；复杂度按时间错峰展开，不要乱码、重复文字、持续扭曲、强光穿字、闪烁或跳帧。`
+- v3: `文字出现前其他运动明显减速；文字稳定、正对镜头、高对比停留至少1.5秒，阅读期间最多保留两层低速运动。只允许白名单文字；不要字符状纹理、粒子文字、霓虹堆叠、强光穿字、持续旋转、闪烁或跳帧。`
 
 ## Prompt checks
 
 - Maximum 2000 characters.
 - One shot, not a montage or storyboard.
 - One primary subject.
-- Three to four causal time phases.
-- Four to seven meaningful elements accumulated across the shot.
-- Two to four active motion layers, two or three entrance families, three to five depth planes, two or three material layers, one main camera beat plus an optional settle, and one transition anchor.
-- No more than two supporting groups or two simultaneous low-speed motion layers during text entrance and reading.
-- Prefer one text group; never exceed two. Prefer no more than 12 Chinese characters visible at once.
-- Reading hold is at least 1.5 seconds with a near-locked camera and a low-salience background.
+- The plan records exactly one valid `prompt_profile` and all shots obey its budgets.
+- The phase, element, motion, entrance, depth, material, camera, supporting-group, text-group, character, noise, and reading-hold values validate under schema `1.5`.
 - At least one state change after the initial reveal.
 - Packaging prompt has a non-empty exact-text whitelist and forbids every other word.
 - Do not claim the model can load an exact local font; describe the font appearance and enforce visual QA.

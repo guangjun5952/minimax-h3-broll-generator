@@ -17,6 +17,7 @@ MODES = {"text_to_video", "image_to_video", "multimodal_to_video"}
 RENDER_MODES = {"motion_graphics", "hybrid_packaging", "cinematic_plate"}
 APPROVALS = {"pending", "approved", "partially_approved", "rejected"}
 ASSET_STATUSES = {"missing", "provided", "waived", "not_needed"}
+PROMPT_PROFILES = {"v1_simple", "v2_rich", "v3_balanced"}
 SECRET_KEYS = re.compile(r"(api[_-]?key|authorization|access[_-]?token|secret)", re.I)
 CONFIRMATION = "CONFIRM_MINIMAX_H3_COST"
 
@@ -64,11 +65,124 @@ def blocking_asset_requests(plan: dict, shots: list[dict]) -> list[dict]:
     return blocked
 
 
+def validate_profile_complexity(
+    complexity: dict,
+    profile: str,
+    render_mode: str,
+    on_screen_text: list[str],
+    prefix: str,
+) -> list[str]:
+    """Validate schema 1.5 complexity and typography budgets for one prompt profile."""
+    errors: list[str] = []
+    is_cinematic = render_mode == "cinematic_plate"
+    configs = {
+        "v1_simple": {
+            "phase_count": (3, 3),
+            "semantic_element_count": (3, 5),
+            "active_motion_layers": (2, 3),
+            "depth_planes": (3, 4),
+            "camera_beats": (1, 1),
+            "simultaneous_support_groups": (1, 1),
+            "max_simultaneous_motion_layers_during_text": (1, 1),
+            "entrances": (2, 2),
+            "materials": (2, 2),
+            "reading_hold": (1.8, 5),
+            "noise": "low",
+            "text_groups": 1,
+            "text_chars": 12,
+        },
+        "v2_rich": {
+            "phase_count": (3, 5),
+            "semantic_element_count": (4 if is_cinematic else 5, 10),
+            "active_motion_layers": (3, 8),
+            "depth_planes": (3, 6),
+            "camera_beats": (2, 4),
+            "simultaneous_support_groups": (1, 3),
+            "max_simultaneous_motion_layers_during_text": (1, 3),
+            "entrances": (2 if is_cinematic else 3, 5),
+            "materials": (2, 4),
+            "reading_hold": (1.2, 5),
+            "noise": "medium",
+            "text_groups": 3,
+            "text_chars": 28,
+        },
+        "v3_balanced": {
+            "phase_count": (3, 4),
+            "semantic_element_count": (3 if is_cinematic else 4, 7),
+            "active_motion_layers": (2, 4),
+            "depth_planes": (3, 5),
+            "camera_beats": (1, 2),
+            "simultaneous_support_groups": (1, 2),
+            "max_simultaneous_motion_layers_during_text": (1, 2),
+            "entrances": (1 if is_cinematic else 2, 3),
+            "materials": (2, 3),
+            "reading_hold": (1.5, 5),
+            "noise": "low",
+            "text_groups": 2,
+            "text_chars": 18,
+        },
+    }
+    config = configs.get(profile)
+    if config is None:
+        return [f"{prefix}: prompt_profile is invalid"]
+
+    for field in (
+        "phase_count",
+        "semantic_element_count",
+        "active_motion_layers",
+        "depth_planes",
+        "camera_beats",
+        "simultaneous_support_groups",
+        "max_simultaneous_motion_layers_during_text",
+    ):
+        low, high = config[field]
+        value = complexity.get(field)
+        if not isinstance(value, int) or not low <= value <= high:
+            errors.append(f"{prefix}.{field} must be {low}..{high} for {profile}")
+
+    entrances = complexity.get("entrance_families")
+    low, high = config["entrances"]
+    if not isinstance(entrances, list) or not low <= len(set(entrances)) <= high:
+        errors.append(f"{prefix}.entrance_families needs {low}..{high} distinct items for {profile}")
+    materials = complexity.get("material_layers")
+    low, high = config["materials"]
+    if not isinstance(materials, list) or not low <= len(set(materials)) <= high:
+        errors.append(f"{prefix}.material_layers needs {low}..{high} distinct items for {profile}")
+    reading_hold = complexity.get("reading_hold_seconds")
+    low, high = config["reading_hold"]
+    if not isinstance(reading_hold, (int, float)) or not low <= reading_hold <= high:
+        errors.append(f"{prefix}.reading_hold_seconds must be {low}..{high} for {profile}")
+    if complexity.get("visual_noise_level") != config["noise"]:
+        errors.append(f"{prefix}.visual_noise_level must be {config['noise']} for {profile}")
+    for field in ("state_change", "transition_anchor"):
+        if not isinstance(complexity.get(field), str) or not complexity.get(field, "").strip():
+            errors.append(f"{prefix}.{field} must be non-empty")
+
+    if render_mode in {"motion_graphics", "hybrid_packaging"}:
+        if len(on_screen_text) > config["text_groups"]:
+            errors.append(
+                f"{prefix.replace('.complexity_plan', '')}.on_screen_text exceeds the {profile} limit of "
+                f"{config['text_groups']} groups"
+            )
+        visible_chars = sum(len(re.sub(r"\s", "", item)) for item in on_screen_text)
+        if visible_chars > config["text_chars"]:
+            errors.append(
+                f"{prefix.replace('.complexity_plan', '')}.on_screen_text exceeds the {profile} hard limit of "
+                f"{config['text_chars']} visible characters"
+            )
+    return errors
+
+
 def validate_plan(plan: dict) -> list[str]:
     errors: list[str] = []
     for key in ("schema_version", "project", "production", "api", "approval", "segments", "shots"):
         if key not in plan:
             errors.append(f"missing top-level field: {key}")
+
+    schema_version = str(plan.get("schema_version"))
+    prompt_profile = plan.get("prompt_profile")
+    if schema_version == "1.5" and prompt_profile not in PROMPT_PROFILES:
+        errors.append("schema 1.5 requires prompt_profile: v1_simple, v2_rich, or v3_balanced")
 
     secret_paths = _find_secrets(plan)
     if secret_paths:
@@ -155,7 +269,6 @@ def validate_plan(plan: dict) -> list[str]:
             errors.append(f"{prefix}.output_name must end in .mp4")
         elif Path(output_name).name != output_name:
             errors.append(f"{prefix}.output_name must be a filename, not a path")
-        schema_version = str(plan.get("schema_version"))
         if schema_version == "1.3":
             complexity = shot.get("complexity_plan")
             if not isinstance(complexity, dict):
@@ -225,6 +338,20 @@ def validate_plan(plan: dict) -> list[str]:
                 visible_chars = sum(len(re.sub(r"\s", "", item)) for item in on_screen_text)
                 if visible_chars > 18:
                     errors.append(f"{prefix}.on_screen_text exceeds the schema 1.4 hard limit of 18 visible characters")
+        elif schema_version == "1.5":
+            complexity = shot.get("complexity_plan")
+            if not isinstance(complexity, dict):
+                errors.append(f"{prefix}.complexity_plan is required for schema 1.5")
+            elif prompt_profile in PROMPT_PROFILES:
+                errors.extend(
+                    validate_profile_complexity(
+                        complexity,
+                        prompt_profile,
+                        render_mode,
+                        on_screen_text,
+                        f"{prefix}.complexity_plan",
+                    )
+                )
 
     segment_ids: set[str] = set()
     for i, segment in enumerate(segments):
@@ -318,6 +445,7 @@ def review_markdown(plan: dict) -> str:
         f"- 语义段落：{len(plan.get('segments', []))}",
         f"- MiniMax-H3 付费镜头：{len(shots)}",
         f"- 审批状态：`{approval.get('status', 'pending')}`",
+        f"- 提示词版本：`{plan.get('prompt_profile', 'legacy')}`",
         f"- 已批准：{', '.join(approval.get('approved_shots', [])) or '无'}",
         f"- 素材需求：{len(asset_requests)} 项，其中缺失且阻塞生成 {len(missing_blockers)} 项",
         "- 路由分布：" + "；".join(f"{k} {v}" for k, v in sorted(route_counts.items())),
@@ -379,7 +507,7 @@ def review_markdown(plan: dict) -> str:
                 f"{complexity.get('depth_planes')} 景深层 / "
                 f"{complexity.get('camera_beats')} 次镜头节奏"
             )
-            if str(plan.get("schema_version")) == "1.4":
+            if str(plan.get("schema_version")) in {"1.4", "1.5"}:
                 lines.append(
                     "- 清晰度预算："
                     f"同时辅助组 ≤ {complexity.get('simultaneous_support_groups')} / "

@@ -1,4 +1,4 @@
 interface:
   display_name: "MiniMax H3 B-roll 生成器"
-  short_description: "以清晰克制的T01–T21包装调用MiniMax-H3"
-  default_prompt: "Use $minimax-broll-generator to analyze my transcript, match T01–T21 with balanced v3 clarity, protect text accuracy, request missing assets, prepare exact prompts, and generate only the shots I explicitly approve."
+  short_description: "可选简洁、丰富、平衡三版的T01–T21包装生成"
+  default_prompt: "Use $minimax-broll-generator to first ask me to choose v1 simple, v2 rich, or v3 balanced prompts, then analyze my transcript, match T01–T21, request missing assets, prepare an approval plan, and generate only shots I explicitly approve."

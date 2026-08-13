@@ -1,5 +1,6 @@
 {
-  "schema_version": "1.4",
+  "schema_version": "1.5",
+  "prompt_profile": "v3_balanced",
   "project": {
     "name": "示例：模块化机器人",
     "aspect_ratio": "16:9"

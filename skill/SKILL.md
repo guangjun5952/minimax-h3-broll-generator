@@ -1,6 +1,6 @@
 ---
 name: minimax-broll-generator
-description: Analyze spoken-word transcripts, identify semantic beats that need B-roll, distinguish text-led motion graphics from cinematic footage and factual evidence, match Guangjun T01–T21 packaging templates, apply balanced v3 clarity limits for reliable typography and restrained motion, audit required logos, product media, UI recordings, proof documents, and reference assets, write MiniMax-H3 prompts, create an approval plan, and only after explicit approval generate videos. Use when the user asks to拆解口播、规划B-roll、匹配包装模板、提高文字准确率、平衡简洁与丰富、索取配画面素材、生成带文字包装动画、调用MiniMax-H3，或批量生成口播配画面。
+description: Analyze spoken-word transcripts, ask the user to choose v1 simple, v2 rich, or v3 balanced prompt rules, identify semantic beats that need B-roll, distinguish text-led motion graphics from cinematic footage and factual evidence, match Guangjun T01–T21 packaging templates, audit required assets, write MiniMax-H3 prompts, create an approval plan, and only after explicit approval generate videos. Use when the user asks to拆解口播、规划B-roll、匹配包装模板、选择简洁/丰富/平衡提示词、提高文字准确率、索取配画面素材、生成带文字包装动画、调用MiniMax-H3，或批量生成口播配画面。
 ---
 
 # MiniMax-H3 B-roll Generator
@@ -20,15 +20,24 @@ Turn a transcript into an approval-gated B-roll production plan. Preserve the vi
 
 ## Required references
 
+- Read [prompt-versions.md](references/prompt-versions.md) at the start of every invocation.
 - Read [template-routing.md](references/template-routing.md) before classifying or styling shots.
 - Read [extended-template-library.md](references/extended-template-library.md) whenever T11–T21 may apply.
-- Read [template-complexity-v3-balanced.md](references/template-complexity-v3-balanced.md) before writing any MiniMax-H3 packaging shot. It combines v1 clarity with v2 temporal depth and overrides the v2 density targets. Read v2 only when auditing or repairing an older v2 plan.
+- After the user selects a profile, read exactly the matching complexity reference: [template-complexity-v1-simple.md](references/template-complexity-v1-simple.md), [template-complexity-v2.md](references/template-complexity-v2.md), or [template-complexity-v3-balanced.md](references/template-complexity-v3-balanced.md).
 - Read [asset-intake.md](references/asset-intake.md) before asking for, recording, or validating external assets.
 - Read [prompt-system.md](references/prompt-system.md) before writing prompts.
 - Read [plan-schema.md](references/plan-schema.md) before creating or editing a plan.
 - Read [minimax-api.md](references/minimax-api.md) before any API operation or troubleshooting.
 
 ## Workflow
+
+### 0. Ask for the prompt version
+
+- Before segmentation, routing, asset requests, prompt writing, or plan creation, ask the user to choose `v1 简洁清晰`, `v2 丰富动效`, or `v3 平衡清晰（推荐）`.
+- Skip the question only when the user already selected one in the same request.
+- Do not silently default, infer a choice from an older task, or write all three versions unless explicitly asked for a comparison.
+- Record the choice as top-level `prompt_profile` using `v1_simple`, `v2_rich`, or `v3_balanced` and use schema `1.5` for new plans.
+- If the user changes versions after prompts exist, rewrite prompts and complexity plans, reset all approvals to `pending`, regenerate the review, and rerun dry-run.
 
 ### 1. Segment the transcript
 
@@ -71,12 +80,12 @@ Do not force B-roll onto every sentence. A segment needs B-roll only when the vi
 ### 5. Write the generation prompt
 
 - Write one continuous shot per generated clip; do not describe a montage.
-- A continuous packaging shot should contain 3–4 causal phases, a mid-shot state change, and a resolved end state. Do not reduce it to a static poster reveal or inflate it into simultaneous spectacle.
+- Apply the selected profile's phase, element, text, motion, camera, noise, and reading-hold budgets from [prompt-versions.md](references/prompt-versions.md).
 - Describe subject, action, environment, composition, depth, camera path, lighting, materials, color, timing, and end state.
 - Use at most three compatible camera instructions.
 - For `cinematic_plate`, create clean negative space and explicitly forbid readable text.
-- For `motion_graphics` or `hybrid_packaging`, declare the exact `on_screen_text`, hierarchy, position, font appearance, tracking, line height, colors, material layers, one text entrance, a reading hold of at least 1.5 seconds, a subordinate camera curve, and the end state. Explicitly forbid every other word and every glyph-like background texture.
-- Keep H3 typography within the v3 text budget: preferably one text group, no more than two groups, and preferably no more than 12 Chinese characters visible at once. Otherwise split the shot, generate a no-text plate, or route to Hyperframes.
+- For `motion_graphics` or `hybrid_packaging`, declare the exact `on_screen_text`, hierarchy, position, font appearance, tracking, line height, colors, material layers, text entrance, profile-specific reading hold, camera curve, and end state. Explicitly forbid every other word and every glyph-like background texture.
+- Keep H3 typography within the selected profile's text budget. Otherwise split the shot, generate a no-text plate, or route to Hyperframes.
 - Never ask H3 to invent supporting copy. All visible wording must come from the transcript or user-approved structured data.
 - When a supplied image is essential to composition or identity, prefer `image_to_video` and link its asset request; do not substitute a text-only approximation.
 - When public reference video, audio, or image URLs are essential, use `multimodal_to_video` with `reference_media`; keep identity-critical real assets out of text-only approximation.
@@ -137,10 +146,8 @@ The script submits sequentially, polls task status, downloads results, and write
 
 ## Quality rules
 
-- One primary semantic focus per shot, with 4–7 meaningful visual elements accumulated across time; no more than two supporting groups visible simultaneously.
-- Use 2–4 active motion layers, 3–5 depth planes, 2–3 entrance families, one main camera move plus an optional settle/reframe, 2–3 material layers, and one motivated transition anchor.
-- During text entrance and reading, allow at most two simultaneous low-speed motion layers. Camera rotation, large zoom, particles, bright pulses, and extra card entrances stop before the text hold.
-- Prefer one base material family, one contrast pair, and one restrained accent color. Avoid neon stacks, multiple emissive surfaces, glyph walls, fake UI, and animated thumbnail grids behind text.
+- Enforce the selected profile mechanically through schema `1.5`; never mix v1 text limits with v2 motion density or label a v2 plan as v3.
+- All profiles keep one primary semantic focus, exact text whitelisting, a stable reading end state, and deterministic fallback for brand/evidence-critical text.
 - High-density templates should use a deliberately composed image-to-video first frame or supplied real media whenever identity, evidence, or layout matters.
 - Favor editorial paper, dark archive, real material texture, controlled red annotation, and restrained blue accents.
 - Keep the reading zone stable. Avoid constant rotation, elastic camera motion, and linear robotic pans.
