@@ -4,7 +4,8 @@
 
 ```json
 {
-  "schema_version": "1.4",
+  "schema_version": "1.5",
+  "prompt_profile": "v3_balanced",
   "project": {
     "name": "project-name",
     "aspect_ratio": "16:9"
@@ -122,7 +123,9 @@ Allowed render modes:
 
 Schema 1.3 requires `complexity_plan` for every generatable shot. Packaging shots require 3–5 phases, 5–10 semantic elements, at least three active motion layers, three depth planes, three entrance families, two camera beats, two material layers, a non-empty state change, and a transition anchor. Cinematic plates may use four semantic elements and two entrance families, but retain the other temporal requirements.
 
-Schema 1.4 is the default balanced standard. Packaging shots require 3–4 phases, 4–7 semantic elements accumulated over time, 2–4 active motion layers, 3–5 depth planes, 2–3 entrance families, one or two camera beats, 2–3 material layers, no more than two simultaneous support groups, no more than two simultaneous motion layers during text, a reading hold of at least 1.5 seconds, `visual_noise_level: "low"`, a state change, and a transition anchor. Existing schema 1.3 plans remain valid for v2 compatibility.
+Schema 1.4 is the legacy balanced standard. Packaging shots require 3–4 phases, 4–7 semantic elements accumulated over time, 2–4 active motion layers, 3–5 depth planes, 2–3 entrance families, one or two camera beats, 2–3 material layers, no more than two simultaneous support groups, no more than two simultaneous motion layers during text, a reading hold of at least 1.5 seconds, `visual_noise_level: "low"`, a state change, and a transition anchor.
+
+Schema 1.5 is the default for new plans and requires top-level `prompt_profile`. Allowed profiles are `v1_simple`, `v2_rich`, and `v3_balanced`; each profile has its own enforced complexity, text, motion, reading-hold, and noise budget. Read [prompt-versions.md](prompt-versions.md). Existing schema 1.3 and 1.4 plans remain valid as legacy plans.
 
 For `motion_graphics` and `hybrid_packaging`, `on_screen_text` must be a non-empty string array, every string must appear verbatim in `prompt`, and `text_accuracy_required` must be `true`. For `cinematic_plate`, `on_screen_text` must be empty or omitted.
 
