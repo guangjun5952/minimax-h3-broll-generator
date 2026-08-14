@@ -1,11 +1,11 @@
 ---
 name: minimax-broll-generator
-description: Analyze spoken-word transcripts, ask the user to choose v1 simple, v2 rich, or v3 balanced prompt rules, identify semantic beats that need B-roll, distinguish text-led motion graphics from cinematic footage and factual evidence, match Guangjun T01–T21 packaging templates, audit required assets, write MiniMax-H3 prompts, create an approval plan, and only after explicit approval generate videos. Use when the user asks to拆解口播、规划B-roll、匹配包装模板、选择简洁/丰富/平衡提示词、提高文字准确率、索取配画面素材、生成带文字包装动画、调用MiniMax-H3，或批量生成口播配画面。
+description: Accept a transcript or talking-head video, optionally transcribe the video into a timestamped transcript, choose v1 simple, v2 rich, or v3 balanced prompt rules, identify semantic beats that need B-roll, match Guangjun T01–T21 packaging templates, request truthful source assets, generate MiniMax-H3 shots after explicit approval, and automatically edit them back onto the source video by timestamp. Use when the user asks to解析口播视频、生成带时间戳逐字稿、拆解口播、规划B-roll、匹配包装模板、选择简洁/丰富/平衡提示词、生成无背景音乐且仅含音效的包装、调用MiniMax-H3、自动剪辑口播配画面或输出成片。
 ---
 
 # MiniMax-H3 B-roll Generator
 
-Turn a transcript into an approval-gated B-roll production plan. Preserve the visual grammar of Guangjun's T01–T21 templates, identify every external asset needed for truthful production, and let MiniMax-H3 generate either a complete text-led packaging shot or a cinematic moving-image plate.
+Turn a transcript or talking-head video into an approval-gated B-roll production plan and, when a source video is supplied, a timestamp-driven final edit. Preserve the visual grammar of Guangjun's T01–T21 templates and preserve the original spoken audio throughout the final assembly.
 
 ## Non-negotiable gate
 
@@ -17,6 +17,8 @@ Turn a transcript into an approval-gated B-roll production plan. Preserve the vi
   3. `scripts/minimax_h3.py` is invoked with `--approved`.
 - Never approve or submit a shot while a linked required asset is still marked `missing`.
 - API keys must come only from `MINIMAX_API_KEY`. Never store a key in a plan file, prompt, review, manifest, or source code.
+- Never let generated B-roll replace, regenerate, or time-stretch the source speech track.
+- Every generated shot must forbid music, melody, singing, voice-over, and dialogue. Permit only synchronized foley and restrained environmental sound. If a render contains music, reject it or mute its audio before editing.
 
 ## Required references
 
@@ -28,25 +30,35 @@ Turn a transcript into an approval-gated B-roll production plan. Preserve the vi
 - Read [prompt-system.md](references/prompt-system.md) before writing prompts.
 - Read [plan-schema.md](references/plan-schema.md) before creating or editing a plan.
 - Read [minimax-api.md](references/minimax-api.md) before any API operation or troubleshooting.
+- Read [video-input-and-editing.md](references/video-input-and-editing.md) whenever the user supplies a talking-head video or requests automatic editing.
 
 ## Workflow
 
-### 0. Ask for the prompt version
+### 0. Choose the input mode
+
+- Before asking for the prompt profile, ask whether the user wants to provide `逐字稿` or `口播视频`, unless one is already supplied.
+- For a transcript, preserve the existing workflow and never invent timestamps.
+- For a talking-head video, inspect the file, then run `scripts/transcribe_video.py` to create a timestamped transcript. Preserve the exact path in `source.video_path` and the transcription artifact in `source.transcript_path`.
+- Review obvious transcription uncertainty, product names, English terms, numbers, and named entities with the user before routing. Correcting the transcript resets downstream prompts and approvals.
+- Use schema `1.6` for new video-input or automatic-edit projects. Read [video-input-and-editing.md](references/video-input-and-editing.md).
+
+### 1. Ask for the prompt version
 
 - Before segmentation, routing, asset requests, prompt writing, or plan creation, ask the user to choose `v1 简洁清晰`, `v2 丰富动效`, or `v3 平衡清晰（推荐）`.
 - Skip the question only when the user already selected one in the same request.
 - Do not silently default, infer a choice from an older task, or write all three versions unless explicitly asked for a comparison.
-- Record the choice as top-level `prompt_profile` using `v1_simple`, `v2_rich`, or `v3_balanced` and use schema `1.5` for new plans.
+- Record the choice as top-level `prompt_profile` using `v1_simple`, `v2_rich`, or `v3_balanced`. Use schema `1.6` for new plans; schema `1.5` remains valid for legacy transcript-only plans.
 - If the user changes versions after prompts exist, rewrite prompts and complexity plans, reset all approvals to `pending`, regenerate the review, and rerun dry-run.
 
-### 1. Segment the transcript
+### 2. Segment the transcript
 
 - Split by semantic beat, not punctuation alone.
 - Prefer 3–10 second beats. Keep a longer sentence intact when splitting would destroy meaning.
 - Preserve the exact transcript text for every segment.
 - If timestamps are absent, use ordered segment IDs and leave times `null`; do not invent precise timestamps.
+- If timestamps came from the talking-head video, only merge adjacent transcript segments. Set the merged start to the first start and merged end to the last end; never estimate or rewrite timing by reading speed.
 
-### 2. Decide whether a visual is needed
+### 3. Decide whether a visual is needed
 
 Assign every segment one route:
 
@@ -59,7 +71,7 @@ Assign every segment one route:
 
 Do not force B-roll onto every sentence. A segment needs B-roll only when the visual adds information, clarifies a process, provides proof, establishes context, or creates a necessary pacing reset.
 
-### 3. Route through T01–T21
+### 4. Route through T01–T21
 
 - Choose one `template_id` or `NONE` for each non-A-roll segment.
 - Respect the fallback rules in [template-routing.md](references/template-routing.md).
@@ -68,7 +80,7 @@ Do not force B-roll onto every sentence. A segment needs B-roll only when the vi
 - Use `MINIMAX_H3` only when action, place, object, atmosphere, or spatial behavior carries the meaning without typography.
 - Keep brand marks, quotations, citations, product UI, long evidence, exact charts, and true-alpha overlays in Hyperframes or real capture.
 
-### 4. Audit and request assets
+### 5. Audit and request assets
 
 - Inspect all user-supplied files and known library paths before asking for anything.
 - For every non-A-roll segment, identify whether it needs a talking-head plate, product video/image, UI recording, logo, evidence document, reference image, portrait, map data, timeline data, diagram topology, technical specifications, font, brand guide, or background plate.
@@ -77,7 +89,7 @@ Do not force B-roll onto every sentence. A segment needs B-roll only when the vi
 - Never use MiniMax-H3 to fabricate a missing proof source, real product result, UI, logo, historical portrait, location claim, chronology, or technical relationship.
 - If the user explicitly waives a required asset, change the concept to an obvious metaphor and require AIGC disclosure.
 
-### 5. Write the generation prompt
+### 6. Write the generation prompt
 
 - Write one continuous shot per generated clip; do not describe a montage.
 - Apply the selected profile's phase, element, text, motion, camera, noise, and reading-hold budgets from [prompt-versions.md](references/prompt-versions.md).
@@ -91,8 +103,10 @@ Do not force B-roll onto every sentence. A segment needs B-roll only when the vi
 - When public reference video, audio, or image URLs are essential, use `multimodal_to_video` with `reference_media`; keep identity-critical real assets out of text-only approximation.
 - Keep the final API prompt under 2000 characters.
 - For `MiniMax-H3` v2, default to 16:9, 2K, 6 seconds unless the user changes the production settings. V2 accepts only 768P or 2K.
+- End every generated-shot prompt with an audio contract that allows only specific synchronized foley and restrained environmental sound. Explicitly forbid background music, melody, beat, singing, speech, dialogue, and voice-over.
+- Add `audio_design.music: false`, `audio_design.dialogue: false`, a non-empty `audio_design.sfx` list, and `audio_design.generated_audio: "sfx_only"` to every shot.
 
-### 6. Create the approval artifacts
+### 7. Create the approval artifacts
 
 Create both:
 
@@ -108,7 +122,7 @@ python3 scripts/plan_tool.py review broll-plan.json --output broll-review.md
 
 Show the user the recommended route, reason, prompt, mode, duration, resolution, and estimated number of paid generations. Stop and wait for approval.
 
-### 7. Record explicit approval
+### 8. Record explicit approval
 
 Only after the user explicitly approves named shots, run:
 
@@ -120,7 +134,7 @@ python3 scripts/plan_tool.py approve broll-plan.json \
 
 Use `--shots all` only when the user explicitly approves all generatable shots. Re-run `review` and show the approved subset before submission when approval wording is ambiguous.
 
-### 8. Dry-run before spending
+### 9. Dry-run before spending
 
 Always inspect the exact outgoing payloads first:
 
@@ -132,7 +146,7 @@ python3 scripts/minimax_h3.py broll-plan.json \
 
 Dry-run does not require an API key and never accesses the network.
 
-### 9. Generate approved videos
+### 10. Generate approved videos
 
 After the dry-run is correct and the approval remains valid:
 
@@ -144,9 +158,18 @@ python3 scripts/minimax_h3.py broll-plan.json \
 
 The script submits sequentially, polls task status, downloads results, and writes `generation-manifest.json`. `MiniMax-H3` uses v2; non-H3 legacy models retain the v1 path. Report failures without silently retrying a different model or changing prompts.
 
+### 11. Inspect and assemble the final edit
+
+- Visually inspect every generated shot for text, continuity, flicker, and unwanted music before assembly. A render containing music fails the `sfx_only` contract.
+- For a talking-head project, run `scripts/assemble_edit.py` only after all selected shots have downloaded and passed review.
+- Use the segment `start_sec` and `end_sec` values as the only edit timing source. Default to `fullscreen_replace`; keep `A_ROLL` segments untouched.
+- Preserve the original talking-head audio at full level. Mix only approved B-roll foley/environment at the plan's low SFX gain. Never use generated dialogue or music.
+- If a shot's audio is uncertain, pass `--generated-audio mute`; the final edit will keep the original speech without that shot's sound effects.
+- Export the final MP4 and `edit-manifest.json`. Verify duration, audio presence, frame size, and that every inserted shot matches its approved time range.
+
 ## Quality rules
 
-- Enforce the selected profile mechanically through schema `1.5`; never mix v1 text limits with v2 motion density or label a v2 plan as v3.
+- Enforce the selected profile mechanically through schema `1.6` for new plans; never mix v1 text limits with v2 motion density or label a v2 plan as v3.
 - All profiles keep one primary semantic focus, exact text whitelisting, a stable reading end state, and deterministic fallback for brand/evidence-critical text.
 - High-density templates should use a deliberately composed image-to-video first frame or supplied real media whenever identity, evidence, or layout matters.
 - Favor editorial paper, dark archive, real material texture, controlled red annotation, and restrained blue accents.

@@ -18,6 +18,8 @@ RENDER_MODES = {"motion_graphics", "hybrid_packaging", "cinematic_plate"}
 APPROVALS = {"pending", "approved", "partially_approved", "rejected"}
 ASSET_STATUSES = {"missing", "provided", "waived", "not_needed"}
 PROMPT_PROFILES = {"v1_simple", "v2_rich", "v3_balanced"}
+INPUT_MODES = {"transcript", "talking_head_video"}
+GENERATED_AUDIO_POLICIES = {"sfx_only", "mute"}
 SECRET_KEYS = re.compile(r"(api[_-]?key|authorization|access[_-]?token|secret)", re.I)
 CONFIRMATION = "CONFIRM_MINIMAX_H3_COST"
 
@@ -181,8 +183,51 @@ def validate_plan(plan: dict) -> list[str]:
 
     schema_version = str(plan.get("schema_version"))
     prompt_profile = plan.get("prompt_profile")
-    if schema_version == "1.5" and prompt_profile not in PROMPT_PROFILES:
-        errors.append("schema 1.5 requires prompt_profile: v1_simple, v2_rich, or v3_balanced")
+    if schema_version in {"1.5", "1.6"} and prompt_profile not in PROMPT_PROFILES:
+        errors.append(f"schema {schema_version} requires prompt_profile: v1_simple, v2_rich, or v3_balanced")
+
+    if schema_version == "1.6":
+        source = plan.get("source")
+        if not isinstance(source, dict):
+            errors.append("schema 1.6 requires top-level source")
+        else:
+            input_mode = source.get("input_mode")
+            if input_mode not in INPUT_MODES:
+                errors.append("source.input_mode must be transcript or talking_head_video")
+            if source.get("timebase") != "seconds":
+                errors.append("source.timebase must be seconds")
+            if input_mode == "talking_head_video":
+                for field in ("video_path", "transcript_path", "transcription_backend"):
+                    if not isinstance(source.get(field), str) or not source.get(field, "").strip():
+                        errors.append(f"source.{field} is required for talking_head_video")
+        audio_policy = plan.get("audio_policy")
+        if not isinstance(audio_policy, dict):
+            errors.append("schema 1.6 requires top-level audio_policy")
+        else:
+            if audio_policy.get("generated_audio") not in GENERATED_AUDIO_POLICIES:
+                errors.append("audio_policy.generated_audio must be sfx_only or mute")
+            if audio_policy.get("music") != "forbidden":
+                errors.append("audio_policy.music must be forbidden")
+            if audio_policy.get("dialogue") != "forbidden":
+                errors.append("audio_policy.dialogue must be forbidden")
+            if audio_policy.get("preserve_source_speech") is not True:
+                errors.append("audio_policy.preserve_source_speech must be true")
+            gain = audio_policy.get("sfx_gain_db")
+            if not isinstance(gain, (int, float)) or not -36 <= gain <= -6:
+                errors.append("audio_policy.sfx_gain_db must be between -36 and -6")
+        edit = plan.get("edit")
+        if not isinstance(edit, dict):
+            errors.append("schema 1.6 requires top-level edit")
+        else:
+            if not isinstance(edit.get("enabled"), bool):
+                errors.append("edit.enabled must be boolean")
+            if edit.get("broll_mode") != "fullscreen_replace":
+                errors.append("edit.broll_mode must be fullscreen_replace")
+            transition = edit.get("transition_sec")
+            if not isinstance(transition, (int, float)) or not 0 <= transition <= 0.5:
+                errors.append("edit.transition_sec must be between 0 and 0.5")
+            if not isinstance(edit.get("output_name"), str) or not edit.get("output_name", "").lower().endswith(".mp4"):
+                errors.append("edit.output_name must end in .mp4")
 
     secret_paths = _find_secrets(plan)
     if secret_paths:
@@ -338,7 +383,7 @@ def validate_plan(plan: dict) -> list[str]:
                 visible_chars = sum(len(re.sub(r"\s", "", item)) for item in on_screen_text)
                 if visible_chars > 18:
                     errors.append(f"{prefix}.on_screen_text exceeds the schema 1.4 hard limit of 18 visible characters")
-        elif schema_version == "1.5":
+        elif schema_version in {"1.5", "1.6"}:
             complexity = shot.get("complexity_plan")
             if not isinstance(complexity, dict):
                 errors.append(f"{prefix}.complexity_plan is required for schema 1.5")
@@ -352,6 +397,24 @@ def validate_plan(plan: dict) -> list[str]:
                         f"{prefix}.complexity_plan",
                     )
                 )
+        if schema_version == "1.6":
+            audio_design = shot.get("audio_design")
+            if not isinstance(audio_design, dict):
+                errors.append(f"{prefix}.audio_design is required for schema 1.6")
+            else:
+                if audio_design.get("generated_audio") != "sfx_only":
+                    errors.append(f"{prefix}.audio_design.generated_audio must be sfx_only")
+                if audio_design.get("music") is not False:
+                    errors.append(f"{prefix}.audio_design.music must be false")
+                if audio_design.get("dialogue") is not False:
+                    errors.append(f"{prefix}.audio_design.dialogue must be false")
+                sfx = audio_design.get("sfx")
+                if not isinstance(sfx, list) or not sfx or any(not isinstance(item, str) or not item.strip() for item in sfx):
+                    errors.append(f"{prefix}.audio_design.sfx must be a non-empty string array")
+            if isinstance(prompt, str):
+                has_no_music_clause = "不要背景音乐" in prompt or "no background music" in prompt.lower()
+                if not has_no_music_clause:
+                    errors.append(f"{prefix}.prompt must explicitly forbid background music")
 
     segment_ids: set[str] = set()
     for i, segment in enumerate(segments):
@@ -373,6 +436,11 @@ def validate_plan(plan: dict) -> list[str]:
             errors.append(f"{prefix}.route is invalid")
         if route in {"MINIMAX_H3", "MINIMAX_H3_PACKAGING"} and segment.get("shot_id") not in shot_ids:
             errors.append(f"{prefix}.shot_id must reference a valid shot")
+        if schema_version == "1.6" and plan.get("source", {}).get("input_mode") == "talking_head_video":
+            start = segment.get("start_sec")
+            end = segment.get("end_sec")
+            if not isinstance(start, (int, float)) or not isinstance(end, (int, float)) or not 0 <= start < end:
+                errors.append(f"{prefix} requires numeric start_sec < end_sec for talking_head_video")
 
     if not isinstance(asset_requests, list):
         errors.append("asset_requests must be an array")
@@ -448,6 +516,8 @@ def review_markdown(plan: dict) -> str:
         f"- 提示词版本：`{plan.get('prompt_profile', 'legacy')}`",
         f"- 已批准：{', '.join(approval.get('approved_shots', [])) or '无'}",
         f"- 素材需求：{len(asset_requests)} 项，其中缺失且阻塞生成 {len(missing_blockers)} 项",
+        f"- 输入方式：`{plan.get('source', {}).get('input_mode', 'legacy')}`",
+        f"- 声音策略：`{plan.get('audio_policy', {}).get('generated_audio', 'legacy')}`，背景音乐 `{plan.get('audio_policy', {}).get('music', 'legacy')}`",
         "- 路由分布：" + "；".join(f"{k} {v}" for k, v in sorted(route_counts.items())),
         "",
         "## 素材需求",
@@ -491,6 +561,10 @@ def review_markdown(plan: dict) -> str:
             f"- 审批：`{shot.get('approval', 'pending')}`",
             f"- AIGC 标注：{'需要' if shot.get('aigc_disclosure_required') else '按发布规范判断'}",
         ])
+        if segment.get("start_sec") is not None and segment.get("end_sec") is not None:
+            lines.append(f"- 剪辑时间：{segment.get('start_sec'):.3f}s – {segment.get('end_sec'):.3f}s")
+        if shot.get("audio_design"):
+            lines.append("- 音效：" + "、".join(shot["audio_design"].get("sfx", [])) + "；禁止音乐和人声")
         if shot.get("first_frame_image"):
             lines.append(f"- 首帧素材：{shot.get('first_frame_image')}")
         if shot.get("on_screen_text"):

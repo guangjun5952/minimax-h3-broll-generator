@@ -5,7 +5,9 @@ repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 python3 -c 'import ast, pathlib, sys; [ast.parse(pathlib.Path(p).read_text(encoding="utf-8")) for p in sys.argv[1:]]' \
   "$repo_dir/skill/scripts/plan_tool.py" \
-  "$repo_dir/skill/scripts/minimax_h3.py"
+  "$repo_dir/skill/scripts/minimax_h3.py" \
+  "$repo_dir/skill/scripts/transcribe_video.py" \
+  "$repo_dir/skill/scripts/assemble_edit.py"
 
 python3 "$repo_dir/skill/scripts/plan_tool.py" validate \
   "$repo_dir/skill/references/example-plan.json"
@@ -16,6 +18,9 @@ python3 "$repo_dir/skill/scripts/minimax_h3.py" \
   --dry-run >/dev/null
 
 python3 "$repo_dir/tests/test_prompt_profiles.py"
+python3 "$repo_dir/tests/test_video_pipeline.py"
+python3 "$repo_dir/tests/test_assemble_edit.py"
+bash -n "$repo_dir/skill/scripts/setup_transcription.sh"
 
 python3 - "$repo_dir/skill/SKILL.md" <<'PY'
 import pathlib

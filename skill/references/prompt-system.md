@@ -24,6 +24,7 @@ Write one compact Chinese paragraph in this order:
 8. **Camera/depth** — follow the selected profile's camera budget; text stays on a stable front plane and no large motion occurs during the reading hold.
 9. **End state** — stable and fully readable.
 10. **Avoid clause** — no invented words, misspellings, duplicated text, logos, watermarks, UI, flicker, jump cuts, clutter.
+11. **Audio contract** — name one or more synchronized foley/environment sounds, then forbid background music, melody, beat, singing, speech, dialogue, and voice-over.
 
 Before the avoid clause, describe the profile-specific number of normalized time phases, active motion layers, state change, and transition anchor. Explicitly state that other motion decelerates before the text appears and obey the profile's reading-motion limit.
 
@@ -47,6 +48,7 @@ Write the final prompt as one compact paragraph in this order:
 8. **Light/color/material** — choose one project theme.
 9. **Temporal behavior** — calm start, readable hold, controlled end state.
 10. **Avoid clause** — prohibit text, logos, watermarks and visual defects.
+11. **Audio contract** — allow only restrained diegetic ambience and action-synchronous foley; forbid every form of music and speech.
 
 ## Camera vocabulary
 
@@ -118,6 +120,10 @@ Append and adapt:
 
 `画面中不要出现任何可读文字、字幕、数字、Logo、水印、网页界面或品牌标识；不要多余肢体、畸形手指、重复主体、突变镜头、闪烁、跳帧、快速剪辑或无意义装饰。`
 
+Append this audio clause to every generated shot:
+
+`声音只允许与画面动作同步的拟音和克制的现场环境声；不要背景音乐、旋律、节拍、歌曲、歌声、对白、旁白或任何人声。`
+
 ## Packaging avoid clauses
 
 - v1: `标题正对镜头、高对比停留至少1.8秒，阅读期间仅保留一层低速背景运动。只允许白名单文字；不要字符状纹理、粒子文字、伪界面、霓虹、强光穿字、持续旋转、闪烁或跳帧。`
@@ -130,7 +136,7 @@ Append and adapt:
 - One shot, not a montage or storyboard.
 - One primary subject.
 - The plan records exactly one valid `prompt_profile` and all shots obey its budgets.
-- The phase, element, motion, entrance, depth, material, camera, supporting-group, text-group, character, noise, and reading-hold values validate under schema `1.5`.
+- The phase, element, motion, entrance, depth, material, camera, supporting-group, text-group, character, noise, and reading-hold values validate under schema `1.6` for new plans.
 - At least one state change after the initial reveal.
 - Packaging prompt has a non-empty exact-text whitelist and forbids every other word.
 - Do not claim the model can load an exact local font; describe the font appearance and enforce visual QA.
@@ -138,3 +144,4 @@ Append and adapt:
 - Every required external asset is provided, linked, or explicitly waived with a metaphorical fallback.
 - No contradictory lighting or camera instructions.
 - Describe the end state so the clip does not collapse into random motion.
+- The prompt contains the no-music audio clause and the shot records an `sfx_only` audio design.

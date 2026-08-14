@@ -3,7 +3,7 @@
 [![Release](https://img.shields.io/github/v/release/guangjun5952/minimax-h3-broll-generator)](https://github.com/guangjun5952/minimax-h3-broll-generator/releases)
 [![Validate](https://github.com/guangjun5952/minimax-h3-broll-generator/actions/workflows/validate.yml/badge.svg)](https://github.com/guangjun5952/minimax-h3-broll-generator/actions/workflows/validate.yml)
 
-一套面向知识类口播视频的 Codex Skill：自动拆解逐字稿、判断哪些段落需要 B-roll、匹配 21 种视频包装模板、识别缺失素材、生成可审片的 MiniMax-H3 提示词，并在用户明确批准后调用 API 批量生成视频。
+一套面向知识类口播视频的 Codex Skill：既可以接收逐字稿，也可以接收口播视频并自动转写带时间戳的逐字稿；随后判断哪些段落需要 B-roll、匹配 21 种包装模板、识别缺失素材、生成可审片的 MiniMax-H3 提示词，并在明确批准后生成视频、按时间戳自动回填剪辑并输出成片。
 
 项目内置三种提示词版本。每次调用时，Skill 会先询问使用哪一版，再开始拆解口播和生成审片计划。
 
@@ -14,6 +14,7 @@
 ## 能做什么
 
 - 按语义拆解中文口播稿，而不是机械按标点切句。
+- 可选上传口播视频，使用 Whisper 后端生成带时间戳逐字稿。
 - 在 `A-roll`、真实证据、已有素材、Hyperframes、H3 文字包装和 H3 纯画面之间自动路由。
 - 从 T01–T21 中选择最合适的模板。
 - 主动识别需要的 Logo、产品素材、UI 录屏、论文、截图、人物、地图和技术数据。
@@ -22,6 +23,8 @@
 - 支持文生视频、首帧图生视频，以及参考视频/音频的多模态生视频。
 - 支持 MiniMax 官方接口及兼容 `/v2/video_generation` 的代理服务，例如秘塔 AI。
 - 串行提交任务、轮询状态、下载成片并保留 `generation-manifest.json`。
+- H3 镜头强制禁用背景音乐，只允许同步拟音和环境音。
+- 自动按照逐字稿时间戳将 B-roll 回填到口播视频，保留原口播声音并输出 `edit-manifest.json`。
 
 ## 三种提示词版本
 
@@ -33,7 +36,7 @@
 
 三档都使用相同的 T01–T21 模板路由、素材真实性规则和付费审批门禁；区别只在提示词的阶段、元素、文字、运镜、景深和噪声预算。
 
-计划使用 schema `1.5`，并在顶层记录：
+新计划使用 schema `1.6`，并在顶层记录提示词版本、输入方式、声音策略和剪辑策略：
 
 ```json
 "prompt_profile": "v3_balanced"
@@ -142,6 +145,23 @@ export MINIMAX_VIDEO_MODEL="MiniMax-H3"
 
 Skill 会先询问：`v1 简洁清晰、v2 丰富动效，还是 v3 平衡清晰（推荐）？` 选择后才会输出计划和缺失素材，不会直接消费 API。用户明确批准镜头后才允许生成。
 
+也可以直接提供口播视频：
+
+```text
+使用 $minimax-broll-generator 分析这个口播视频，生成带时间戳逐字稿，匹配模板；我批准后生成 B-roll 并自动剪辑输出成片：
+/absolute/path/talking-head.mp4
+```
+
+本地转写支持 CPU 可运行的 `openai-whisper`，并兼容 `faster-whisper` 和 `mlx-whisper`；第一次使用模型时可能需要下载模型文件：
+
+```bash
+bash skill/scripts/setup_transcription.sh
+
+python3 skill/scripts/transcribe_video.py talking-head.mp4 \
+  --output timestamped-transcript.json \
+  --language zh --backend auto
+```
+
 手动校验计划：
 
 ```bash
@@ -168,6 +188,18 @@ python3 skill/scripts/minimax_h3.py broll-plan.json \
   --output-dir generated-broll \
   --approved
 ```
+
+生成并审片通过后，自动回填剪辑：
+
+```bash
+python3 skill/scripts/assemble_edit.py broll-plan.json \
+  --source talking-head.mp4 \
+  --generated-dir generated-broll \
+  --output final-cut.mp4 \
+  --generated-audio sfx_only
+```
+
+自动剪辑始终保留原口播声音。H3 音频只允许动作拟音和环境音，并按较低音量混入；如果某条生成结果出现音乐，使用 `--generated-audio mute` 将生成音轨完全静音。
 
 ## 安全门禁
 

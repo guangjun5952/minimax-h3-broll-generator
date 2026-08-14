@@ -4,7 +4,7 @@
 
 ```json
 {
-  "schema_version": "1.5",
+  "schema_version": "1.6",
   "prompt_profile": "v3_balanced",
   "project": {
     "name": "project-name",
@@ -25,6 +25,26 @@
   "approval": {
     "status": "pending",
     "approved_shots": []
+  },
+  "source": {
+    "input_mode": "transcript",
+    "video_path": null,
+    "transcript_path": null,
+    "transcription_backend": null,
+    "timebase": "seconds"
+  },
+  "audio_policy": {
+    "generated_audio": "sfx_only",
+    "music": "forbidden",
+    "dialogue": "forbidden",
+    "preserve_source_speech": true,
+    "sfx_gain_db": -18
+  },
+  "edit": {
+    "enabled": false,
+    "broll_mode": "fullscreen_replace",
+    "transition_sec": 0.12,
+    "output_name": "final-cut.mp4"
   },
   "asset_requests": [],
   "segments": [],
@@ -109,6 +129,12 @@ For `MINIMAX_H3_PACKAGING` or `MINIMAX_H3`, add a corresponding item to `shots` 
   "resolution": "2K",
   "output_name": "B001-concept-hero.mp4",
   "aigc_disclosure_required": false,
+  "audio_design": {
+    "generated_audio": "sfx_only",
+    "music": false,
+    "dialogue": false,
+    "sfx": ["纸张展开声", "克制的环境底噪"]
+  },
   "approval": "pending"
 }
 ```
@@ -125,7 +151,9 @@ Schema 1.3 requires `complexity_plan` for every generatable shot. Packaging shot
 
 Schema 1.4 is the legacy balanced standard. Packaging shots require 3–4 phases, 4–7 semantic elements accumulated over time, 2–4 active motion layers, 3–5 depth planes, 2–3 entrance families, one or two camera beats, 2–3 material layers, no more than two simultaneous support groups, no more than two simultaneous motion layers during text, a reading hold of at least 1.5 seconds, `visual_noise_level: "low"`, a state change, and a transition anchor.
 
-Schema 1.5 is the default for new plans and requires top-level `prompt_profile`. Allowed profiles are `v1_simple`, `v2_rich`, and `v3_balanced`; each profile has its own enforced complexity, text, motion, reading-hold, and noise budget. Read [prompt-versions.md](prompt-versions.md). Existing schema 1.3 and 1.4 plans remain valid as legacy plans.
+Schema 1.6 is the default for new plans. It retains the schema 1.5 prompt-profile budgets and adds `source`, `audio_policy`, `edit`, timestamp validation for talking-head video, and per-shot `audio_design`. Existing schema 1.3–1.5 plans remain valid as legacy plans. Read [video-input-and-editing.md](video-input-and-editing.md) for the complete video workflow.
+
+Every schema 1.6 prompt must explicitly forbid background music. Each shot must set `audio_design.generated_audio` to `sfx_only`, set `music` and `dialogue` to `false`, and name at least one intended sound effect. The final editor preserves source speech and mixes only approved generated foley/environment sounds.
 
 For `motion_graphics` and `hybrid_packaging`, `on_screen_text` must be a non-empty string array, every string must appear verbatim in `prompt`, and `text_accuracy_required` must be `true`. For `cinematic_plate`, `on_screen_text` must be empty or omitted.
 

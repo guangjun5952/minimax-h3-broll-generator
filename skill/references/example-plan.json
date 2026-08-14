@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.5",
+  "schema_version": "1.6",
   "prompt_profile": "v3_balanced",
   "project": {
     "name": "示例：模块化机器人",
@@ -20,6 +20,26 @@
   "approval": {
     "status": "pending",
     "approved_shots": []
+  },
+  "source": {
+    "input_mode": "transcript",
+    "video_path": null,
+    "transcript_path": null,
+    "transcription_backend": null,
+    "timebase": "seconds"
+  },
+  "audio_policy": {
+    "generated_audio": "sfx_only",
+    "music": "forbidden",
+    "dialogue": "forbidden",
+    "preserve_source_speech": true,
+    "sfx_gain_db": -18
+  },
+  "edit": {
+    "enabled": false,
+    "broll_mode": "fullscreen_replace",
+    "transition_sec": 0.12,
+    "output_name": "final-cut.mp4"
   },
   "asset_requests": [],
   "segments": [
@@ -53,12 +73,18 @@
       "shot_id": "B001",
       "title": "模块化骨架积木隐喻",
       "mode": "text_to_video",
-      "prompt": "One continuous cinematic editorial shot of a clean modular humanoid robot skeleton assembled from precisely engineered interlocking components on a dark studio table. Individual shell modules hover close to the frame and smoothly align toward the core without showing any brand or readable text. Strong foreground, midground and background separation, restrained blue-gray palette, tactile metal and matte polymer materials. Camera performs a slow eased dolly-in with a subtle rightward arc and gentle perspective expansion, smooth acceleration and deceleration, no linear robotic motion. Keep the left upper quadrant calm and uncluttered for later Chinese typography. Soft directional light, realistic contact shadows, premium technical documentary mood. End with the complete structural core centered and stable. No subtitles, letters, numbers, UI, logos, watermark, montage, jump cuts, deformed parts, extra objects or abrupt camera shake.",
+      "prompt": "One continuous cinematic editorial shot of a clean modular humanoid robot skeleton assembled from precisely engineered interlocking components on a dark studio table. Individual shell modules hover close to the frame and smoothly align toward the core without showing any brand or readable text. Strong foreground, midground and background separation, restrained blue-gray palette, tactile metal and matte polymer materials. Camera performs a slow eased dolly-in with a subtle rightward arc and gentle perspective expansion, smooth acceleration and deceleration, no linear robotic motion. Keep the left upper quadrant calm and uncluttered for later Chinese typography. Soft directional light, realistic contact shadows, premium technical documentary mood. End with the complete structural core centered and stable. No subtitles, letters, numbers, UI, logos, watermark, montage, jump cuts, deformed parts, extra objects or abrupt camera shake. 声音只允许模块扣合声、轻微机械滑动声和克制的棚内环境声；不要背景音乐、旋律、节拍、歌曲、歌声、对白、旁白或任何人声。",
       "duration": 6,
       "resolution": "2K",
       "prompt_optimizer": true,
       "aigc_watermark": false,
       "aigc_disclosure_required": true,
+      "audio_design": {
+        "generated_audio": "sfx_only",
+        "music": false,
+        "dialogue": false,
+        "sfx": ["模块扣合声", "轻微机械滑动声", "克制的棚内环境声"]
+      },
       "approval": "pending",
       "complexity_plan": {
         "phase_count": 4,

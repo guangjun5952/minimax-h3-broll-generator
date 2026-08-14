@@ -1,5 +1,7 @@
 # Prompt versions
 
+All three profiles share the same audio rule: generate no music, melody, beat, singing, dialogue, narration, or other voice. Request only named action-synchronous foley and restrained environmental sound, and record `audio_design.generated_audio: sfx_only` in schema 1.6 plans.
+
 The skill supports three prompt profiles. The assistant must ask the user to choose one before transcript segmentation, template routing, prompt writing, or plan creation unless the user already named a profile in the same request.
 
 ## Choice prompt
@@ -64,9 +66,8 @@ Record the selected value at top level:
 "prompt_profile": "v3_balanced"
 ```
 
-Allowed values are exactly `v1_simple`, `v2_rich`, and `v3_balanced`. Use schema `1.5` for new plans. The validator enforces each profile's complexity and text budget.
+Allowed values are exactly `v1_simple`, `v2_rich`, and `v3_balanced`. Use schema `1.6` for new plans; schema `1.5` remains supported for legacy plans. The validator enforces each profile's complexity and text budget.
 
 ## Switching versions
 
 Changing the profile after prompts exist invalidates those prompts and their approval. Rewrite the affected prompts, update every `complexity_plan`, reset plan and shot approvals to `pending`, regenerate the review, and run dry-run again.
-
